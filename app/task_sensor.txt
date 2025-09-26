@@ -1,0 +1,87 @@
+  task_sensor.c (task_sensor.h, task_sensor_attribute.h) 
+   Non-Blocking & Update By Time Code -> Sensor Modeling
+  
+ task_sensor.c: 
+  
+Tipos de datos: 
+En el código aparecen varios tipos definidos que provienen de los headers incluidos (task_sensor_attribute.h, task_system_attribute.h, etc.), 
+que declaran struct, enum y typedef. Los más relevantes en este archivo son: task_sensor_cfg_t; task_sensor_dta_t; task_sensor_st_t y task_sensor_ev_t
+Cada una de estasestructuras ayudan de diversas maneras a hacer el codigo mas legible y permiten un mejor manejo del mismo. 
+
+task_sensor_cfg_t: Estructura de configuración de un sensor. 
+ Campos: 	{
+ 	task_sensor_id_t	identifier;
+	GPIO_TypeDef *		gpio_port;
+	uint16_t			pin;
+	GPIO_PinState		pressed;
+	uint32_t			tick_max;
+	task_sensor_ev_t	signal_up;
+	task_sensor_ev_t	signal_down;
+	}
+
+task_sensor_dta_t; Estructura de datos de un sensor.
+Campos: {
+	uint32_t			tick;
+	task_sensor_st_t	state;
+	task_sensor_ev_t	event;
+	}
+
+task_sensor_st_t: Tipo enumerado para los estados del sensor
+Campos: {ST_BTN_XX_UP,
+		ST_BTN_XX_FALLING,
+		ST_BTN_XX_DOWN,
+		ST_BTN_XX_RISING
+		}
+
+
+task_sensor_ev_t: Tipo enumerado para los eventos asociados al sensor 
+Campos: {EV_BTN_XX_UP,
+		EV_BTN_XX_DOWN}
+		
+
+uint32_t y bool
+Tipos estándar de C (stdint.h y stdbool.h).
+
+
+Arrays de estructuras: son completadas con las estructuras mencionadas anteriormente
+
+task_sensor_cfg_list[] → describe la configuración de hardware y lógica asociada de cada sensor.
+
+task_sensor_dta_list[] → mantiene el estado dinámico de ejecución de cada sensor.
+
+Cada índice en ambos arrays corresponde al mismo sensor físico → se recorren en paralelo en los bucles for.
+
+Métodos (funciones):
+
+task_sensor_init(void *parameters)
+Inicializa el módulo:
+
+Resetea contadores (g_task_sensor_cnt, g_task_sensor_tick_cnt).
+
+Inicializa los estados y eventos de cada sensor.
+
+Imprime información de debug con LOGGER_INFO.
+
+task_sensor_update(void *parameters):
+Decrementa el contador de ticks.
+
+Actualiza el contador de ejecuciones de la tarea.
+
+Llama a la máquina de estados (task_sensor_statechart).
+
+task_sensor_statechart(void): 
+Implementa la máquina de estados finitos (FSM) de cada sensor:
+
+Lee el valor del pin asociado (HAL_GPIO_ReadPin).
+
+Actualiza el evento (EV_BTN_XX_UP / EV_BTN_XX_DOWN).
+
+Ejecuta transiciones de estado (UP, DOWN, etc.).
+
+Genera señales al sistema mediante put_event_task_system(...).
+
+Macros definidas (#define)
+
+G_TASK_SEN_CNT_INIT, G_TASK_SEN_TICK_CNT_INI: inicialización de contadores.
+
+DEL_BTN_XX_MIN, DEL_BTN_XX_MED, DEL_BTN_XX_MAX: tiempos de debounce para botones.
